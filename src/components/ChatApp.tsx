@@ -184,7 +184,7 @@ export default function ChatApp({ userId }: { userId: string }) {
       {/* Sidebar */}
       {!showLanding && (
         <div
-          className={`fixed inset-y-0 left-0 z-50 transform lg:relative lg:z-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} transition-transform duration-200 ease-in-out lg:translate-x-0`}
+          className={`fixed inset-y-0 left-0 z-50 w-80 transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} transition-transform duration-200 ease-in-out lg:translate-x-0`}
         >
           <ChatSessionsSidebar
             sessions={state.sessions}
@@ -199,7 +199,9 @@ export default function ChatApp({ userId }: { userId: string }) {
       )}
 
       {/* Main content */}
-      <div className="relative flex min-w-0 flex-1 flex-col">
+      <div
+        className={`relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${!showLanding ? "lg:ml-80" : ""}`}
+      >
         {/* Mobile header */}
         <div className="flex items-center justify-between border-b border-white/10 bg-white/5 p-4 backdrop-blur lg:hidden">
           <Button

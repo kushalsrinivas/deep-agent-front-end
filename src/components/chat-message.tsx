@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { useState } from "react";
+import CompanySummaryTable from "~/components/company-summary-table";
 
 interface ChatMessageProps {
   message: Message;
@@ -23,6 +24,77 @@ export function ChatMessage({ message }: ChatMessageProps) {
   const isUser = message.role === "user";
   const [showToolActivity, setShowToolActivity] = useState(false);
   const toolEvents = message.metadata?.toolEvents ?? [];
+
+  // Try to extract JSON block from assistant message content and render a structured view
+  const extractJsonFromContent = (
+    content: string,
+  ): { data: unknown | null; matchedBlock: string | null } => {
+    if (!content) return { data: null, matchedBlock: null };
+
+    const tryParse = (s: string | null | undefined): unknown | null => {
+      if (!s) return null;
+      try {
+        return JSON.parse(s);
+      } catch {
+        return null;
+      }
+    };
+
+    // 1) Fenced code block ```json\n...``` (or any language)
+    const fenced = content.match(/```(\w+)?\s*\n([\s\S]*?)```/);
+    if (fenced) {
+      const candidate = fenced[2];
+      const data = tryParse(candidate);
+      if (data !== null) return { data, matchedBlock: fenced[0] };
+    }
+
+    // 2) Single backtick multi-line block `json\n...\n`
+    const singleFence = content.match(
+      /(^|\n)`\s*(\w+)\s*\n([\s\S]*?)\n`(?=\n|$)/,
+    );
+    if (singleFence) {
+      const candidate = singleFence[3];
+      const data = tryParse(candidate);
+      if (data !== null) return { data, matchedBlock: singleFence[0] };
+    }
+
+    // 3) Bracket scan for first top-level JSON object
+    const startIdx = content.indexOf("{");
+    if (startIdx !== -1) {
+      let i = startIdx;
+      let depth = 0;
+      let inString = false;
+      let escape = false;
+      for (; i < content.length; i++) {
+        const ch = content[i];
+        if (escape) {
+          escape = false;
+          continue;
+        }
+        if (ch === "\\") {
+          escape = true;
+          continue;
+        }
+        if (ch === '"') {
+          inString = !inString;
+          continue;
+        }
+        if (inString) continue;
+        if (ch === "{") depth++;
+        if (ch === "}") {
+          depth--;
+          if (depth === 0) {
+            const jsonSlice = content.slice(startIdx, i + 1);
+            const data = tryParse(jsonSlice);
+            if (data !== null) return { data, matchedBlock: jsonSlice };
+            break;
+          }
+        }
+      }
+    }
+
+    return { data: null, matchedBlock: null };
+  };
 
   const copyToClipboard = async () => {
     await navigator.clipboard.writeText(message.content);
@@ -74,7 +146,27 @@ export function ChatMessage({ message }: ChatMessageProps) {
           {isUser ? (
             <p className="whitespace-pre-wrap">{message.content}</p>
           ) : (
-            <MarkdownRenderer content={message.content} />
+            (() => {
+              const { data, matchedBlock } = extractJsonFromContent(
+                message.content,
+              );
+              if (data && typeof data === "object" && data !== null) {
+                const contentWithoutJson = matchedBlock
+                  ? message.content.replace(matchedBlock, "").trim()
+                  : message.content;
+                return (
+                  <div className="space-y-3">
+                    <CompanySummaryTable
+                      data={data as Record<string, unknown>}
+                    />
+                    {contentWithoutJson && (
+                      <MarkdownRenderer content={contentWithoutJson} />
+                    )}
+                  </div>
+                );
+              }
+              return <MarkdownRenderer content={message.content} />;
+            })()
           )}
 
           {message.isStreaming && (

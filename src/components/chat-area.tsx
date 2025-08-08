@@ -32,7 +32,7 @@ export function ChatArea({
 
   if (messages.length === 0) {
     return (
-      <div className="flex h-screen flex-col overflow-hidden bg-transparent">
+      <div className="flex h-full min-h-0 flex-col overflow-hidden bg-transparent">
         <div className="flex flex-1 items-center justify-center">
           <div className="text-center">
             <MessageSquare size={48} className="mx-auto mb-4 text-white/50" />
@@ -56,7 +56,7 @@ export function ChatArea({
   }
 
   return (
-    <div className="flex h-full flex-col bg-transparent">
+    <div className="flex h-screen min-h-0 flex-col bg-transparent">
       {/* Chat Header */}
       {currentSessionTitle && (
         <div className="border-b border-white/10 bg-white/5 p-4 backdrop-blur">
@@ -67,7 +67,7 @@ export function ChatArea({
       )}
 
       {/* Messages */}
-      <ScrollArea className="flex-1" ref={scrollAreaRef}>
+      <ScrollArea className="min-h-0 flex-1" ref={scrollAreaRef}>
         <div className="divide-y divide-white/5">
           {messages.map((message) => (
             <ChatMessage key={message.id} message={message} />
